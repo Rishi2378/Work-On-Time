@@ -1,0 +1,166 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile containing onboarding state and preferences.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "User's email address."
+        },
+        "isOnboarding": {
+          "type": "boolean",
+          "description": "Whether onboarding is complete."
+        }
+      },
+      "required": ["email", "isOnboarding"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "A productivity task with priority and deadline risk.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "deadline": {
+          "type": "string"
+        },
+        "difficulty": {
+          "type": "integer"
+        },
+        "estimatedEffort": {
+          "type": "number"
+        },
+        "importance": {
+          "type": "string",
+          "enum": ["High", "Medium", "Low"]
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "priorityScore": {
+          "type": "integer"
+        },
+        "riskLevel": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High"]
+        },
+        "riskPercentage": {
+          "type": "number"
+        },
+        "rationale": {
+          "type": "string"
+        },
+        "smartNotification": {
+          "type": "string"
+        },
+        "scheduleDay": {
+          "type": "string"
+        },
+        "scheduleSlot": {
+          "type": "string"
+        },
+        "recommendedOrder": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": ["title", "deadline", "difficulty", "estimatedEffort", "importance", "completed"]
+    },
+    "Goal": {
+      "title": "Goal",
+      "description": "A strategic project goal mapped to sub-milestones.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "weeklyObjective": {
+          "type": "string"
+        },
+        "dailyAction": {
+          "type": "string"
+        },
+        "milestones": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": ["title", "category", "milestones"]
+    },
+    "Habit": {
+      "title": "Habit",
+      "description": "A recurring habit with streaks and scoring tracking.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "streak": {
+          "type": "integer"
+        },
+        "completedToday": {
+          "type": "boolean"
+        },
+        "consistencyScore": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": ["name", "category", "streak", "completedToday", "consistencyScore"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Main user records."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "Subcollection storing tasks of a user."
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/Goal" },
+      "description": "Subcollection storing strategic goals of a user."
+    },
+    "/users/{userId}/habits/{habitId}": {
+      "schema": { "$ref": "#/entities/Habit" },
+      "description": "Subcollection storing recurring habits of a user."
+    }
+  }
+}

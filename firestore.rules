@@ -1,0 +1,101 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Safety Net (Pillar 4: Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Standard Helpers (Pillar 3)
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isVerifiedUser() {
+      return isSignedIn();
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Users Collection rules
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && 
+                      incoming().keys().hasAll(['email', 'isOnboarding']) && 
+                      incoming().keys().size() == 2 &&
+                      incoming().email is string &&
+                      incoming().isOnboarding is bool;
+      allow update: if isOwner(userId) && 
+                      incoming().email is string &&
+                      incoming().isOnboarding is bool &&
+                      incoming().diff(existing()).affectedKeys().hasOnly(['isOnboarding']);
+      allow delete: if false;
+    }
+
+    // Tasks Collection rules
+    match /users/{userId}/tasks/{taskId} {
+      function isValidTask(data) {
+        return data.title is string && data.title.size() <= 200 &&
+               data.deadline is string && data.deadline.size() <= 50 &&
+               data.difficulty is int && data.difficulty >= 1 && data.difficulty <= 10 &&
+               (data.estimatedEffort is int || data.estimatedEffort is float) && data.estimatedEffort >= 0.0 &&
+               data.importance is string && (data.importance == 'High' || data.importance == 'Medium' || data.importance == 'Low') &&
+               data.completed is bool;
+      }
+
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(taskId);
+      allow create: if isOwner(userId) && isValidId(taskId) && isValidTask(incoming());
+      allow update: if isOwner(userId) && isValidId(taskId) && isValidTask(incoming());
+      allow delete: if isOwner(userId) && isValidId(taskId);
+    }
+
+    // Goals Collection rules
+    match /users/{userId}/goals/{goalId} {
+      function isValidGoal(data) {
+        return data.title is string && data.title.size() <= 200 &&
+               data.category is string && data.category.size() <= 100 &&
+               data.milestones is list;
+      }
+
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(goalId);
+      allow create: if isOwner(userId) && isValidId(goalId) && isValidGoal(incoming());
+      allow update: if isOwner(userId) && isValidId(goalId) && isValidGoal(incoming());
+      allow delete: if isOwner(userId) && isValidId(goalId);
+    }
+
+    // Habits Collection rules
+    match /users/{userId}/habits/{habitId} {
+      function isValidHabit(data) {
+        return data.name is string && data.name.size() <= 200 &&
+               data.category is string && data.category.size() <= 100 &&
+               data.streak is int && data.streak >= 0 &&
+               data.completedToday is bool &&
+               (data.consistencyScore is int || data.consistencyScore is float) && 
+               data.consistencyScore >= 0.0 && data.consistencyScore <= 100.0;
+      }
+
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(habitId);
+      allow create: if isOwner(userId) && isValidId(habitId) && isValidHabit(incoming());
+      allow update: if isOwner(userId) && isValidId(habitId) && isValidHabit(incoming());
+      allow delete: if isOwner(userId) && isValidId(habitId);
+    }
+
+    // Helper functions for incoming and existing resource data
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+  }
+}
